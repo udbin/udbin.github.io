@@ -3020,17 +3020,21 @@ async function fetchMarketData() {
 
     function parseIndicators(indicators, fallbackScore) {
       if (!indicators) return [{ name: '종합', value: fallbackScore }];
-      if (Array.isArray(indicators)) return indicators.map(i => ({ name: i.name, value: Number(i.value) || fallbackScore, raw: i.raw, unit: i.unit, barMax: i.barMax }));
+      if (Array.isArray(indicators)) return indicators.map(i => ({ name: i.name, value: Number.isFinite(Number(i.value)) ? Number(i.value) : fallbackScore, raw: i.raw, unit: i.unit, barMax: i.barMax }));
       return Object.entries(indicators).map(([k, v]) => ({ name: k, value: Number(v) || fallbackScore }));
     }
 
     return {
       us: {
         score: data.us.score,
+        stale: !!data.us.stale,          // [신규] true = 업데이트 지연(직전 정상 값)
+        updatedAt: data.us.updatedAt || null,
         indicators: parseIndicators(data.us.indicators, data.us.score)
       },
       kr: {
         score: data.kr.score,
+        stale: !!data.kr.stale,
+        updatedAt: data.kr.updatedAt || null,
         indicators: parseIndicators(data.kr.indicators, data.kr.score)
       },
       history: data.history || [],
@@ -3140,13 +3144,31 @@ async function fetchMarketIndex() {
   }
 }
 
+// [신규] 데이터를 못 가져온 시장 카드에 '업데이트 지연' 배지 표시 (게이지 숫자는 직전 정상 값)
+function markStale(cardId, stale) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  const label = card.querySelector('.market-label');
+  if (!label) return;
+  let badge = label.querySelector('.stale-badge');
+  if (stale && !badge) {
+    badge = document.createElement('span');
+    badge.className = 'stale-badge';
+    badge.textContent = '⚠ 업데이트 지연';
+    badge.style.cssText = 'margin-left:10px;padding:2px 8px;border-radius:999px;background:rgba(255,159,10,0.15);border:1px solid rgba(255,159,10,0.5);color:#ff9f0a;font-size:11px;letter-spacing:0;';
+    label.appendChild(badge);
+  } else if (!stale && badge) {
+    badge.remove();
+  }
+}
+
 async function fetchAll() {
   document.getElementById('last-update').textContent = '● 데이터 로딩 중...';
   document.getElementById('last-update').classList.add('pulse');
 
   const data = await fetchMarketData();
   if (!data) {
-    document.getElementById('last-update').textContent = '⚠ 데이터 로딩 실패 — 재시도 중...';
+    document.getElementById('last-update').textContent = '⚠ 업데이트 지연 — 데이터를 불러오지 못했어요. 잠시 후 다시 시도합니다';
     document.getElementById('last-update').classList.remove('pulse');
     return;
   }
@@ -3157,6 +3179,7 @@ async function fetchAll() {
   document.getElementById('us-score').textContent = usScore;
   document.getElementById('us-score').style.color = getColor(usScore);
   document.getElementById('us-label').textContent = getLabel(usScore);
+  markStale('card-us', data.us.stale);
   document.getElementById('us-label').style.color = getColor(usScore);
   document.getElementById('card-us').style.setProperty('--accent-color', getColor(usScore));
   renderIndicators('us-indicators', data.us.indicators);
@@ -3167,6 +3190,7 @@ async function fetchAll() {
   document.getElementById('kr-score').textContent = krScore;
   document.getElementById('kr-score').style.color = getColor(krScore);
   document.getElementById('kr-label').textContent = getLabel(krScore);
+  markStale('card-kr', data.kr.stale);
   document.getElementById('kr-label').style.color = getColor(krScore);
   document.getElementById('card-kr').style.setProperty('--accent-color', getColor(krScore));
   renderIndicators('kr-indicators', data.kr.indicators);
@@ -3175,7 +3199,7 @@ async function fetchAll() {
   console.log('history 수신:', data.history ? data.history.length : 'undefined');
   if (data.history && data.history.length > 0) {
     historyData = data.history;
-  } else {
+  } else if (!data.us.stale && !data.kr.stale) {
     const today = new Date().toISOString().slice(0, 10);
     const exists = historyData.find(h => h.date === today);
     if (!exists) historyData.push({ date: today, us: usScore, kr: krScore });
@@ -3205,7 +3229,16 @@ async function fetchAll() {
 
   // Timestamp
   const now = new Date();
-  document.getElementById('last-update').textContent = `● 마지막 업데이트: ${now.toLocaleTimeString('ko-KR')}`;
+  if (data.us.stale || data.kr.stale) {
+    // [신규] 데이터를 못 가져온 시장은 가짜 점수 대신 직전 정상 값을 보여주고 '업데이트 지연' 표시
+    const fmt = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '이전';
+    const parts = [];
+    if (data.us.stale) parts.push(`미국 ${fmt(data.us.updatedAt)} 기준`);
+    if (data.kr.stale) parts.push(`한국 ${fmt(data.kr.updatedAt)} 기준`);
+    document.getElementById('last-update').textContent = `⚠ 업데이트 지연 — 마지막 정상 값 표시 중 (${parts.join(' · ')})`;
+  } else {
+    document.getElementById('last-update').textContent = `● 마지막 업데이트: ${now.toLocaleTimeString('ko-KR')}`;
+  }
   document.getElementById('last-update').classList.remove('pulse');
 }
 
