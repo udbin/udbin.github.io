@@ -555,6 +555,45 @@
     </div>
   </div>
 
+  <!-- ================================================================
+    자체 홍보 배너 — 띠별 로또번호 추천 (토스 앱인토스 미니앱)
+    이미지: /promo/lotto_banner_pc.png, /promo/lotto_banner_mobile.png, /promo/lotto_qr.png
+    PC(701px 이상)에서만 QR 표시 · 모바일은 배너 터치 시 토스로 바로 이동
+  ================================================================ -->
+  <style>
+    .lotto-promo{margin:32px 0 40px;}
+    .lotto-promo-tag{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:#8b95a7;letter-spacing:.02em;}
+    .lotto-promo-tag b{display:inline-block;padding:3px 9px;border-radius:999px;background:#3182f6;color:#fff;font-weight:700;font-size:11px;letter-spacing:0;white-space:nowrap;flex:0 0 auto;}
+    .lotto-promo-row{display:flex;align-items:stretch;gap:14px;}
+    .lotto-promo-link{flex:1;min-width:0;display:block;border-radius:16px;overflow:hidden;line-height:0;transition:transform .15s ease,box-shadow .15s ease;}
+    .lotto-promo-link:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,214,10,.18);}
+    .lotto-promo-link img{width:100%;height:auto;display:block;}
+    .lotto-promo-qr{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:16px;background:#fff;color:#191f28;text-align:center;}
+    .lotto-promo-qr img{width:104px;height:104px;display:block;}
+    .lotto-promo-qr span{font-size:11px;font-weight:700;line-height:1.3;}
+    @media (max-width:700px){
+      .lotto-promo{margin:24px 0 32px;}
+      .lotto-promo-qr{display:none;}
+      .lotto-promo-link{border-radius:12px;}
+    }
+  </style>
+  <div class="lotto-promo">
+    <div class="lotto-promo-tag"><b>앱인토스</b><span>설치 없이 토스에서 바로 열리는 미니앱 · 자체 홍보</span></div>
+    <div class="lotto-promo-row">
+      <a class="lotto-promo-link" href="https://tossminiapp.com/d/unselab-lucky/launch?referrer=appsintoss.common_module_share" target="_blank" rel="noopener"
+         onclick="if(typeof gtag==='function'){gtag('event','lotto_promo_click',{device:window.innerWidth>700?'pc':'mobile'});}">
+        <picture>
+          <source media="(max-width:700px)" srcset="/promo/lotto_banner_mobile.png">
+          <img src="/promo/lotto_banner_pc.png" width="1200" height="200" loading="lazy" alt="띠별 로또번호 추천 - 만약에 이 번호로 계속 샀었다면? 토스에서 확인하기">
+        </picture>
+      </a>
+      <div class="lotto-promo-qr">
+        <img src="/promo/lotto_qr.png" width="104" height="104" loading="lazy" alt="띠별 로또번호 추천 토스 미니앱 QR코드">
+        <span>휴대폰 카메라로<br>스캔하세요</span>
+      </div>
+    </div>
+  </div>
+
   <!-- main_display 광고 -->
   <div style="margin:24px 0;text-align:center;">
     <ins class="adsbygoogle"
